@@ -1,0 +1,20 @@
+name: Verify Spring AI catalog callback
+on: [push]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Resolve Maven dependencies without executing fixtures
+        run: |
+          java -version
+          mvn --batch-mode -DskipTests -Dstyle.color=never test
+          mvn --batch-mode -Dstyle.color=never org.apache.maven.plugins:maven-dependency-plugin:3.9.0:get -Dartifact=org.apache.maven.surefire:surefire-junit-platform:3.5.4
+      - name: Run Spring AI and the Java MCP SDK with loopback only
+        run: |
+          sudo unshare --net bash -c 'ip link set lo up; exec runuser -u "$1" -- env "PATH=$2" mvn --offline --batch-mode -Dstyle.color=never test' bash "$USER" "$PATH"
